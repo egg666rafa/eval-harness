@@ -13,6 +13,7 @@ import httpx
 from harbor.agents.base import BaseAgent
 
 from .evidence import atomic_json, read
+from .spend_wallet import SpendDenied
 
 ROUTE = {'base_url': 'https://api.deepseek.com', 'model': 'deepseek-flash', 'endpoint': '/chat/completions', 'thinking': {'type': 'enabled'}, 'reasoning_effort': 'low', 'transport': 'SSE'}
 LIMITS = {'task_seconds': 330, 'read_idle_seconds': 60, 'tool_seconds': 25,
@@ -163,8 +164,9 @@ async def parse_sse(lines):
 
 
 class Meter:
-    def __init__(self, path, credential):
+    def __init__(self, path, credential, *, wallet=None):
         self.path = Path(path)
+        self.wallet = wallet
         cfg = read(credential)
         if any(cfg[key].rstrip('/') != ROUTE[key] for key in ('base_url', 'model')) or not cfg.get('api_key'):
             raise ValueError('Official route credential mismatch')
@@ -176,16 +178,28 @@ class Meter:
     def save(self):
         atomic_json(self.path, self.journal)
 
-    async def call(self, messages, slot, *, profile):
-        data = {'model': ROUTE['model'], 'messages': messages, 'tools': [TOOL], 'stream': True,
+    async def call(self, messages, slot, *, profile, role=None, tools=None):
+        data = {'model': ROUTE['model'], 'messages': messages, 'stream': True,
                 'stream_options': {'include_usage': True}, 'thinking': ROUTE['thinking'],
                 'reasoning_effort': ROUTE['reasoning_effort'], 'max_tokens': profile.output_tokens}
+        if tools is None:
+            tools = [TOOL]
+        if tools:
+            data['tools'] = tools
         size = len(json.dumps(data, ensure_ascii=False).encode())
         reserve = (size * PRICE['cache_miss'] + profile.output_tokens * PRICE['output']) / 1e6
         if size > LIMITS['prompt_bytes'] or sum(r['held_peak_usd'] for r in self.journal) + reserve > LIMITS['usd_peak_ceiling']:
             raise BudgetStop('prompt_or_batch_cost')
         r = {'slot': slot, 'utc': datetime.now(timezone.utc).isoformat(), 'state': 'IN_FLIGHT',
              'request_bytes': size, 'held_peak_usd': reserve, 'usage': None, 'model_reported': None}
+        if self.wallet is not None:
+            try:
+                r['wallet_request_id'] = self.wallet.reserve(role, profile.output_tokens)
+                r['wallet_role'] = role
+            except SpendDenied as exc:
+                raise BudgetStop(str(exc)) from None
+        elif role is not None:
+            raise BudgetStop('rsi_role_requires_shared_wallet')
         self.journal.append(r)
         self.save()
         start = time.monotonic()
@@ -201,6 +215,15 @@ class Meter:
                         raise ProviderError('unexpected_sse_content_encoding')
                     parsed = await parse_sse(bounded_sse_lines(resp.aiter_raw()))
             r['usage'], r['model_reported'] = parsed[2], parsed[4]
+            if self.wallet is not None:
+                if r['model_reported'] != ROUTE['model']:
+                    raise ProviderError('wallet_route_mismatch')
+                try:
+                    settled = self.wallet.settle(r['wallet_request_id'], r['usage'])
+                except SpendDenied as exc:
+                    raise ProviderError(str(exc)) from None
+                if settled is None:
+                    raise ProviderError('wallet_usage_incomplete')
             if self.model_reported is None:
                 self.model_reported = parsed[4]
             route_drift = parsed[4] != self.model_reported

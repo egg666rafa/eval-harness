@@ -232,10 +232,13 @@ def run_trial(repo, base, night, patch, target, guards, evaluate, *, runtime_cli
                 'commit', '-m', f'RSI policy trial {trial_id}')
             child = ref(repo, branch_ref)
             receipt['trial_commit'] = child
-            receipt['evaluation_started'] = True
-            data, qualify = compare(target, guards, evaluate(base, child), reserve)
-            receipt.update(data)
-            receipt['status'] = 'QUALIFIED' if qualify else 'REJECTED'
+            if evaluate is None:
+                receipt['status'] = 'DRY_RUN_PASSED'
+            else:
+                receipt['evaluation_started'] = True
+                data, qualify = compare(target, guards, evaluate(base, child), reserve)
+                receipt.update(data)
+                receipt['status'] = 'QUALIFIED' if qualify else 'REJECTED'
         except Rejected as exc:
             receipt.update(status=exc.status, reason=str(exc))
         except (OSError, ValueError, subprocess.SubprocessError) as exc:

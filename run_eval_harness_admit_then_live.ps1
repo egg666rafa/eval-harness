@@ -1,10 +1,18 @@
 param(
   [Parameter(Mandatory)][string]$Label,
   [Parameter(Mandatory)][string]$DevelopmentExport,
-  [Parameter(Mandatory)][string]$Credential,
+  [string]$Credential,
+  [switch]$AdmitOnly,
+  [ValidateSet('rsi-fixture','rsi-paired')][string]$RsiPhase,
+  [string]$AdmittedStage,
+  [string]$Payload,
+  [string]$WalletDir,
   [string]$Executor='evalharness-official-low-executor:20261125'
 )
 $ErrorActionPreference='Stop'
+if(($AdmitOnly -or $RsiPhase -eq 'rsi-fixture') -and $Credential){throw 'Zero-token phases must not accept credentials'}
+if(!$AdmitOnly -and $RsiPhase -ne 'rsi-fixture' -and !$Credential){throw 'Live requires an explicit credential path'}
+if($RsiPhase -and ($AdmitOnly -or !$AdmittedStage -or !$Payload)){throw 'RSI requires an admitted stage and Runtime payload'}
 $repo=$PSScriptRoot
 $root=(Resolve-Path -LiteralPath (Join-Path $repo 'tmp/eval-harness')).Path
 $py=Join-Path $repo '.venv/Scripts/python.exe'
@@ -70,6 +78,31 @@ function Remove-Owned($key){
 $pre=Join-Path $root $checkKey
 $live=Join-Path $root $liveKey
 $launcher=Join-Path $PSScriptRoot 'run_eval_harness_low_isolated.ps1'
+if($RsiPhase){
+  $admitted=(Resolve-Path -LiteralPath $AdmittedStage).Path
+  if((Split-Path -Parent $admitted) -ne $root){throw 'Admission must be a local staged directory'}
+  $receipt=Join-Path $admitted 'run/admission-pass.json'
+  $passed=Get-Content -Raw -LiteralPath $receipt | ConvertFrom-Json
+  $cleanup=Get-Content -Raw -LiteralPath (Join-Path $admitted 'cleanup-receipt.json') | ConvertFrom-Json
+  if($passed.status -ne 'PASS' -or $passed.null_valid -ne 12 -or $passed.oracle.Count -ne 3 -or $passed.model_api_requests -ne 0){throw 'Missing complete zero-token admission'}
+  foreach($lane in @($cleanup.inner_before_disposal,$cleanup.outer_after_disposal)){
+    foreach($kind in @('containers','networks','volumes')){if($null -eq $lane.$kind -or @($lane.$kind).Count){throw 'Admission left residue'}}
+  }
+  try {
+    Init-Run $liveKey $false (Join-Path $repo 'eval_harness')
+    $dest=Join-Path $live 'standalone/harbor_bridge'
+    New-Item -ItemType Directory -Path $dest | Out-Null
+    foreach($file in '__init__.py','runtime_cli.py','rsi_phase.py'){
+      Copy-Item -LiteralPath (Join-Path $repo "harbor_bridge/$file") -Destination $dest
+    }
+    Copy-Item -LiteralPath $receipt -Destination (Join-Path $live 'run/isolated-admission-receipt.json')
+    & $launcher -Phase $RsiPhase -StageRoot $live -Executor $Executor -Payload $Payload -Credential $Credential -WalletDir $WalletDir
+    if($LASTEXITCODE){throw 'RSI phase stopped; do not replay the run'}
+  } finally {
+    if((docker ps --filter "name=^/$liveKey-daemon$" --format '{{.Names}}') -eq "$liveKey-daemon"){Remove-Owned $liveKey}
+  }
+  return
+}
 try {
   Init-Run $checkKey $true (Join-Path $PSScriptRoot 'eval_harness')
   & $launcher -Phase admit -StageRoot $pre -Executor $Executor
@@ -80,6 +113,7 @@ try {
 $receipt=Join-Path $pre 'run/admission-pass.json'
 $passed=Get-Content -Raw -LiteralPath $receipt | ConvertFrom-Json
 if($passed.status -ne 'PASS' -or $passed.null_valid -ne 12 -or $passed.oracle.Count -ne 3 -or !(Test-Path -LiteralPath (Join-Path $pre 'cleanup-receipt.json'))){throw 'Admission or cleanup receipt invalid'}
+if($AdmitOnly){return}
 try {
   Init-Run $liveKey $false (Join-Path $pre 'standalone/eval_harness')
   Copy-Item -LiteralPath $receipt -Destination (Join-Path $live 'run/isolated-admission-receipt.json')
