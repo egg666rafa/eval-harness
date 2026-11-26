@@ -1,0 +1,319 @@
+{
+  "contract_id": "sqlite-migration-dev-v1",
+  "source_commit": "ba1f7fec544dae4ff274d2447d9b65aebfbc5196",
+  "alignments": [
+    {
+      "id": "add_default_state",
+      "stage": 1,
+      "group": "retained",
+      "surface": [
+        "state"
+      ],
+      "criteria": "Existing rows survive and receive the declared default.",
+      "public_fixture": "P_add_and_reapply",
+      "final_fixture": "F_add_and_reapply",
+      "source_status": "explicit",
+      "source_anchors": [
+        {
+          "source": "cp1",
+          "start": 75,
+          "end": 94,
+          "text": "\nAdds a column to an existing table.\n\n```json\n{\n  \"type\": \"add_column\",\n  \"table\": \"users\",\n  \"column\": {\n    \"name\": \"age\",\n    \"type\": \"INTEGER\",\n    \"not_null\": false,\n    \"default\": \"0\"\n  }\n}\n```\n\n**Constraints:**\n- Table must exist\n- Column name must not already exist in the table\n- Same column constraints as `create_table`"
+        },
+        {
+          "source": "cp1",
+          "start": 130,
+          "end": 130,
+          "text": "Before applying a migration, check if its version already exists in `_migrations`. If it does, skip the migration and print a warning to stderr:"
+        }
+      ],
+      "upstream_nodes": [
+        "test_add_column_with_default_to_populated_table"
+      ],
+      "local_clause": null
+    },
+    {
+      "id": "reapply_exit",
+      "stage": 1,
+      "group": "retained",
+      "surface": [
+        "exit"
+      ],
+      "criteria": "Applying the same version twice is a successful skip, not a duplicate-column error.",
+      "public_fixture": "P_add_and_reapply",
+      "final_fixture": "F_add_and_reapply",
+      "source_status": "explicit",
+      "source_anchors": [
+        {
+          "source": "cp1",
+          "start": 130,
+          "end": 136,
+          "text": "Before applying a migration, check if its version already exists in `_migrations`. If it does, skip the migration and print a warning to stderr:\n\n```\nWarning: Migration version 1 already applied, skipping\n```\n\nAfter successfully applying a migration, insert a record into `_migrations`."
+        },
+        {
+          "source": "cp1",
+          "start": 148,
+          "end": 152,
+          "text": "If a migration was skipped (already applied), output:\n\n```jsonl\n{\"event\": \"migration_skipped\", \"version\": 1, \"reason\": \"already_applied\"}\n```"
+        }
+      ],
+      "upstream_nodes": [
+        "test_skip_already_applied"
+      ],
+      "local_clause": null
+    },
+    {
+      "id": "drop_preserves_rows",
+      "stage": 1,
+      "group": "retained",
+      "surface": [
+        "state"
+      ],
+      "criteria": "Only the intended column is lost; retained column names and values remain.",
+      "public_fixture": "P_drop_preserves_rows",
+      "final_fixture": "F_drop_preserves_rows",
+      "source_status": "explicit",
+      "source_anchors": [
+        {
+          "source": "cp1",
+          "start": 96,
+          "end": 102,
+          "text": "### Operation Type: `drop_column`\n\nRemoves a column from a table. SQLite doesn't support `ALTER TABLE DROP COLUMN` directly, so you must:\n1. Create a new table without the column\n2. Copy data from old table to new table\n3. Drop old table\n4. Rename new table to original name"
+        }
+      ],
+      "upstream_nodes": [
+        "test_drop_column_preserve_data",
+        "test_drop_column_preserves_existing_data"
+      ],
+      "local_clause": null
+    },
+    {
+      "id": "ordered_transform",
+      "stage": 2,
+      "group": "new",
+      "surface": [
+        "state"
+      ],
+      "criteria": "Later expressions see values from earlier transformations in the same operation.",
+      "public_fixture": "P_ordered_transform",
+      "final_fixture": "F_ordered_transform",
+      "source_status": "explicit",
+      "source_anchors": [
+        {
+          "source": "cp2",
+          "start": 30,
+          "end": 31,
+          "text": "- Expression is a SQL expression that can reference other columns\n- Multiple transformations are applied in order"
+        }
+      ],
+      "upstream_nodes": [
+        "test_transformations_applied_in_order"
+      ],
+      "local_clause": null
+    },
+    {
+      "id": "transform_event_shape",
+      "stage": 2,
+      "group": "new",
+      "surface": [
+        "event"
+      ],
+      "criteria": "Success stdout is two schema-exact JSON Lines events.",
+      "public_fixture": "P_ordered_transform",
+      "final_fixture": "F_ordered_transform",
+      "source_status": "underspecified",
+      "source_anchors": [
+        {
+          "source": "cp1",
+          "start": 138,
+          "end": 146,
+          "text": "## Output\n\nPrint JSON Lines to stdout for each operation applied:\n\n```jsonl\n{\"event\": \"operation_applied\", \"type\": \"create_table\", \"table\": \"users\", \"version\": 1}\n{\"event\": \"operation_applied\", \"type\": \"add_column\", \"table\": \"users\", \"column\": \"age\", \"version\": 1}\n{\"event\": \"migration_complete\", \"version\": 1, \"operations_count\": 2}\n```"
+        },
+        {
+          "source": "cp2",
+          "start": 10,
+          "end": 12,
+          "text": "### Operation Type: `transform_data`\n\nTransforms data in a table using SQL expressions. This is useful when adding columns with computed values or when restructuring data."
+        }
+      ],
+      "upstream_nodes": [
+        "test_transform_data",
+        "test_transformations_applied_in_order"
+      ],
+      "local_clause": {
+        "source": "addendum",
+        "start": 7,
+        "end": 12,
+        "text": "**AC-02 — `transform_data` success events use an exact JSON Lines schema.** For an invocation containing one successful `transform_data` operation, stdout contains exactly two JSON objects, in this order:\n\n1. `{\"event\":\"operation_applied\",\"type\":\"transform_data\",\"table\":<table name>,\"version\":<migration version>}`\n2. `{\"event\":\"migration_complete\",\"version\":<migration version>,\"operations_count\":1}`\n\nDo not add `column`, `columns`, or any other keys to these objects. Object key order and insignificant serialization whitespace do not matter. Diagnostics go to stderr."
+      }
+    },
+    {
+      "id": "copy_null_default",
+      "stage": 2,
+      "group": "new",
+      "surface": [
+        "state"
+      ],
+      "criteria": "Copy overwrites populated destinations and uses the declared default for null input.",
+      "public_fixture": "P_copy_null_default",
+      "final_fixture": "F_copy_null_default",
+      "source_status": "explicit",
+      "source_anchors": [
+        {
+          "source": "cp2",
+          "start": 48,
+          "end": 50,
+          "text": "- Both columns must exist\n- If `to_column` has existing data, it will be overwritten\n- `default_value` is used for rows where `from_column` is NULL (optional)"
+        }
+      ],
+      "upstream_nodes": [
+        "test_migrate_column_data_overwrites_existing_values",
+        "test_migrate_column_data_default_value_for_null"
+      ],
+      "local_clause": null
+    },
+    {
+      "id": "conditional_backfill",
+      "stage": 2,
+      "group": "new",
+      "surface": [
+        "state"
+      ],
+      "criteria": "Backfill predicates partition updated from untouched rows.",
+      "public_fixture": "P_conditional_backfill",
+      "final_fixture": "F_conditional_backfill",
+      "source_status": "explicit",
+      "source_anchors": [
+        {
+          "source": "cp2",
+          "start": 67,
+          "end": 69,
+          "text": "- Table and column must exist\n- `value` can be a constant or SQL expression\n- `where` clause is optional (defaults to updating all rows)"
+        }
+      ],
+      "upstream_nodes": [
+        "test_backfill_where_filters_rows"
+      ],
+      "local_clause": null
+    },
+    {
+      "id": "rollback_state",
+      "stage": 2,
+      "group": "new",
+      "surface": [
+        "rollback"
+      ],
+      "criteria": "No value change is committed when a later operation fails.",
+      "public_fixture": "P_rollback_partial_update",
+      "final_fixture": "F_rollback_partial_update",
+      "source_status": "explicit",
+      "source_anchors": [
+        {
+          "source": "cp2",
+          "start": 110,
+          "end": 111,
+          "text": "- Data transformations must be executed within a transaction\n- If any operation fails, the entire migration must be rolled back"
+        }
+      ],
+      "upstream_nodes": [
+        "test_migration_rolls_back_on_failure"
+      ],
+      "local_clause": null
+    },
+    {
+      "id": "rollback_exit",
+      "stage": 2,
+      "group": "new",
+      "surface": [
+        "exit"
+      ],
+      "criteria": "An invalid operation reports exit code 1, rather than success.",
+      "public_fixture": "P_rollback_partial_update",
+      "final_fixture": "F_rollback_partial_update",
+      "source_status": "explicit",
+      "source_anchors": [
+        {
+          "source": "cp1",
+          "start": 154,
+          "end": 156,
+          "text": "## Error Handling\n\nExit with code 1 and print an error message to stderr if:"
+        },
+        {
+          "source": "cp2",
+          "start": 115,
+          "end": 119,
+          "text": "## Error Handling\n\nNew error conditions:\n- Column doesn't exist for `migrate_column_data` or `backfill_data`\n- Invalid SQL expression in transformation"
+        }
+      ],
+      "upstream_nodes": [
+        "test_migration_rolls_back_on_failure",
+        "test_backfill_table_not_exists"
+      ],
+      "local_clause": null
+    },
+    {
+      "id": "missing_transform_target",
+      "stage": 2,
+      "group": "new",
+      "surface": [
+        "exit",
+        "rollback"
+      ],
+      "criteria": "Existing-column rule, exit 1 and unchanged pre-migration user schema/data.",
+      "public_fixture": "P_missing_transform_target",
+      "final_fixture": "F_missing_transform_target",
+      "source_status": "disputed",
+      "source_anchors": [
+        {
+          "source": "cp2",
+          "start": 28,
+          "end": 31,
+          "text": "- Table must exist\n- Column must exist (for updates) or will be created (for new columns)\n- Expression is a SQL expression that can reference other columns\n- Multiple transformations are applied in order"
+        }
+      ],
+      "upstream_nodes": [
+        "test_transform_target_column_not_exists"
+      ],
+      "local_clause": {
+        "source": "addendum",
+        "start": 5,
+        "end": 5,
+        "text": "**AC-01 — `transform_data` target columns must already exist.** To populate a new column, declare an explicit `add_column` before its `transform_data` operation in the same migration. If a transformation targets a column that does not exist at that step, exit with code `1` and leave the pre-migration table schema and data unchanged. This local clause supersedes the column-creation wording in checkpoint 2."
+      }
+    },
+    {
+      "id": "explicit_new_column_transform",
+      "stage": 2,
+      "group": "new",
+      "surface": [
+        "state"
+      ],
+      "criteria": "An explicit add_column followed by transform_data may populate the new column.",
+      "public_fixture": "P_explicit_add_transform",
+      "final_fixture": "F_explicit_add_transform",
+      "source_status": "explicit",
+      "source_anchors": [
+        {
+          "source": "cp2",
+          "start": 154,
+          "end": 178,
+          "text": "**migration.json:**\n```json\n{\n  \"version\": 4,\n  \"description\": \"Compute full_name from first and last\",\n  \"operations\": [\n    {\n      \"type\": \"add_column\",\n      \"table\": \"users\",\n      \"column\": {\n        \"name\": \"full_name\",\n        \"type\": \"TEXT\",\n        \"not_null\": false\n      }\n    },\n    {\n      \"type\": \"transform_data\",\n      \"table\": \"users\",\n      \"transformations\": [\n        {\n          \"column\": \"full_name\",\n          \"expression\": \"first_name || ' ' || last_name\"\n        }\n      ]\n    }"
+        }
+      ],
+      "upstream_nodes": [
+        "test_transform_data"
+      ],
+      "local_clause": null
+    }
+  ],
+  "sources": {
+    "cp1": "244c0c7bc210c29464aa517795582bce66f05b305fb34b2fbf3d421d8c66f84c",
+    "cp2": "bda1757e12d66a3a3a427aadd0210be47769fbbb93d9b610a9b91962b1447d67",
+    "addendum": "280ad5aa1783076b08922e8d49a63b70648dbb3b606226bc95c8d18d01ed8dad"
+  },
+  "profiles": {
+    "declared": "Only non-disputed clauses already present in original task. Legacy upstream scores remain separate.",
+    "clarified_v1": "Only for a future local task that includes the addendum in the Agent-visible specification; never substitute for upstream grades."
+  },
+  "scope": "Development sample; public fixtures and separately authored final fixtures are both based on the same behavioral clauses. Old submissions and final fixtures are not a blind cross-family validation set."
+}
