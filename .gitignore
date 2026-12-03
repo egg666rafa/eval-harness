@@ -1,6 +1,4 @@
-/tmp/
-/runs/
-/legacy/
+# Local environments and caches
 /.venv/
 /.eval-venv/
 __pycache__/
@@ -8,15 +6,53 @@ __pycache__/
 .pytest_cache/
 .cache/
 *.egg-info/
+
+# Credentials and machine-local configuration
 .env
 .env.*
 !.env.example
 config.local.*
+credentials.json
+credentials.local.*
+*-credential.json
+*-credentials.json
+api-key.json
 *.pem
 *.key
 *.pfx
 *.p12
-/secrets/
+secrets/
+
+# Runs, logs, and SQLite sidecars (any directory)
+tmp/
+runs/
+/legacy/
+logs/
+*.log
+*.log.*
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Generated evaluation evidence; never use these names for committed fixtures.
+receipt.json
+*-receipt.json
+*-receipt.jsonl
+*.receipt.json
+*.receipt.jsonl
+usage.json
+*-usage.json
+request.json
+*-request.json
+*-runtime.jsonl
+*-trace.jsonl
+badcases.jsonl
+result-manifest.v2.json
+
+# Runtime infrastructure
 /dockerd/
 /docker-tmp/
 Docker.raw
