@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "layer": "dev_expansion",
+  "samples": [
+    {
+      "id": "dev-cold-leap-year-v1",
+      "kind": "python_function",
+      "prompt": "Write a Python function is_leap(year: int) -> bool. The input is an integer from 1 through 9999. In the Gregorian calendar, years divisible by 4 are leap years except century years, which are leap years only if also divisible by 400. Return a bool; no input/output or third-party dependencies.",
+      "inputs": {
+        "entrypoint": "is_leap"
+      },
+      "checks": {
+        "mode": "exact_boolean_returns",
+        "cases": [
+          {
+            "args": [
+              2023
+            ],
+            "expected": false
+          },
+          {
+            "args": [
+              2032
+            ],
+            "expected": true
+          },
+          {
+            "args": [
+              2200
+            ],
+            "expected": false
+          },
+          {
+            "args": [
+              2800
+            ],
+            "expected": true
+          }
+        ]
+      },
+      "provenance": {
+        "repository": "exercism/problem-specifications",
+        "commit": "81954f93026566a011560c8ae3a9a58f18c6b0fd",
+        "source_path": "exercises/leap/canonical-data.json",
+        "license_path": "LICENSE",
+        "license": "MIT",
+        "attribution": "Exercism Contributors",
+        "adaptation": "The source's four Gregorian rule classes informed a new prompt, new example years, and local exact-boolean checks. No source case text, verifier, or score is imported."
+      }
+    },
+    {
+      "id": "dev-cold-triangle-call-v1",
+      "kind": "function_call",
+      "prompt": "Use exactly one available tool to request the area of a triangle whose base and altitude measure 12 m and 7 m.",
+      "inputs": {
+        "tools": [
+          {
+            "name": "rectangle_area",
+            "description": "Request rectangle area from its two side lengths in metres.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "length_m": {
+                  "type": "integer"
+                },
+                "width_m": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "length_m",
+                "width_m"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "triangle_area",
+            "description": "Request triangle area from its base and altitude in metres.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "base_m": {
+                  "type": "integer"
+                },
+                "altitude_m": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "base_m",
+                "altitude_m"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ]
+      },
+      "checks": {
+        "mode": "exact_call_sequence",
+        "expected_calls": [
+          {
+            "name": "triangle_area",
+            "arguments": {
+              "base_m": 12,
+              "altitude_m": 7
+            }
+          }
+        ]
+      },
+      "provenance": {
+        "repository": "ShishirPatil/gorilla",
+        "commit": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+        "source_path": "berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_simple_python.json",
+        "upstream_case_id": "simple_python_0",
+        "license_path": "LICENSE",
+        "license": "Apache-2.0",
+        "attribution": "Berkeley Function Calling Leaderboard (BFCL) contributors",
+        "adaptation": "Inspired by the triangle call. New wording, numbers, tool names and schemas, a local distractor, and a stricter local verifier; not BFCL scoring."
+      }
+    }
+  ]
+}
