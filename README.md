@@ -3,6 +3,8 @@
 **新版总分更高，却把关键题做错了，能发布吗？不能。**
 EvalHarness 把旧版和候选版按同题、同变体、同重复槽配对。确定性检查、题目准入和冒烟先通过，才读取配对结果；关键题从对变错就拦截，无效试次不记作答错。评测与被测 Runtime 分离，不导入对方源码。
 
+AgentHarnessRuntime 是候选文件和运行证据的来源之一。EvalHarness 维护评测用例、评分口径和发布门。[**前往 AgentHarnessRuntime →**](https://github.com/egg666rafa/agentharness)
+
 ## 复验：总分上涨仍被拦截
 
 在仓库根目录运行。只需要 Python 3.12 和 pytest，不需要 Docker、被测 Runtime 或模型密钥。
@@ -21,13 +23,16 @@ py -3.12 -m venv .venv
 
 ```mermaid
 flowchart LR
-    A["可信执行方：旧版 / 候选版"] -->|确定性检查、冒烟、逐题收据| G["发布门"]
-    C["正确解 / 空解 / 已知错误解"] --> H["同一评分边界"] -->|准入收据| G
+    U["AgentHarnessRuntime：交付产物、运行摘要与轨迹"] -.->|"跨仓证据交接"| A["受信执行方：核验旧版与候选证据"]
+    A -->|"回归、冒烟、逐题收据"| G["EvalHarness：发布门"]
+    A -.->|"脱敏并转换格式"| T["标准开发失败轨迹"]
+    C["正确解 / 空解 / 已知错误解"] --> H["同一评分边界"] -->|"准入收据"| G
     G --> D["放行 / 拦截 / 证据不足"]
-    T["脱敏开发失败轨迹"] --> R["离线回放与分诊"] --> P["待人工审核的开发变体"]
+    D --> F["逐题结果与原因，供开发者复盘"]
+    T --> R["离线回放与分诊"] --> P["待人工审核的开发变体"]
 ```
 
-两条路径不自动串联：回放不写发布题库，发布门不启动模型。
+受信执行方核验 Runtime 的原生摘要和轨迹，再按契约整理发布门收据，或脱敏转换为开发集回放轨迹。文件交付校准另有直接入口，EvalHarness 通过独立子进程向 Runtime 发送开发夹具并读取验收回执。[Runtime 文件交付 CLI](https://github.com/egg666rafa/agentharness/blob/codex/github-portfolio/src/agentharness/file_delivery_cli.py) · [校准与发布门契约](eval_harness/v2/RELEASE_GATE.md)
 
 ## 两个工程决策
 
