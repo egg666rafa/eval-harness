@@ -1,0 +1,39 @@
+{
+  "schema": "solo-campaign-registry/v1",
+  "pools": [
+    {
+      "id": "regression",
+      "status": "local",
+      "entries": [
+        {
+          "case_id": "v2-admission-contract",
+          "source_family": "eval-platform-contracts",
+          "path": "tests/test_eval_harness_v2_admission.py",
+          "sha256": "bf8ab73285afa8b1ae97becf38e3c27eede9ac4d8b5d13202f75263d53397661"
+        }
+      ]
+    },
+    {
+      "id": "dev",
+      "status": "local",
+      "entries": [
+        {
+          "case_id": "lab-duration-cli",
+          "source_family": "lab-duration-reporting",
+          "path": "eval_harness/v2/platform/datasets/dev_expansion/lab_duration_checkpoints.json",
+          "sha256": "cfaebd282839f5f36bcf4435dd987aea38127b86f43e3ac5f0024d06e1a77d63"
+        }
+      ]
+    },
+    {
+      "id": "validation_id",
+      "status": "unbound",
+      "entries": []
+    },
+    {
+      "id": "heldout_ood",
+      "status": "unbound",
+      "entries": []
+    }
+  ]
+}

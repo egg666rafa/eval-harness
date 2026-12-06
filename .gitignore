@@ -52,6 +52,9 @@ request.json
 badcases.jsonl
 result-manifest.v2.json
 
+# Operator-held evaluation metadata (never publish blind-pool identifiers or pins).
+/eval_harness/v2/platform/datasets/r6_custody.json
+
 # Runtime infrastructure
 /dockerd/
 /docker-tmp/

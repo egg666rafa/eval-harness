@@ -1,0 +1,664 @@
+{
+  "schema": "solo-pilot-fixtures/v1",
+  "fixtures": [
+    {
+      "task": {
+        "schema": "solo-dev-task/v1",
+        "split": "development-only",
+        "case_id": "parcel-postage-steps",
+        "source_family": "parcel-rate-tables",
+        "prompt": "Fix the existing main.py. Use only the Python standard library. Read one JSON object from stdin and write one JSON value to stdout.\n\nCalculate postage for one parcel. The input fields are weight_grams, included_grams, step_grams, base_cents, and step_cents. All are nonnegative integers, and step_grams is positive. The base price covers weight up to and including included_grams. Charge step_cents for each started step_grams of excess weight. Output the total as an integer number of cents.",
+        "entry": "main.py",
+        "baseline": {
+          "main.py": "import json\nimport sys\n\ndef solve(data):\n    return data[\"base_cents\"]\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n"
+        },
+        "cases": {
+          "public_like": {
+            "input": {
+              "included_grams": 500,
+              "step_grams": 250,
+              "base_cents": 430,
+              "step_cents": 70,
+              "weight_grams": 750
+            },
+            "expected": 500
+          },
+          "edge": {
+            "input": {
+              "included_grams": 500,
+              "step_grams": 250,
+              "base_cents": 430,
+              "step_cents": 70,
+              "weight_grams": 751
+            },
+            "expected": 570
+          },
+          "within_allowance": {
+            "input": {
+              "included_grams": 500,
+              "step_grams": 250,
+              "base_cents": 430,
+              "step_cents": 70,
+              "weight_grams": 12
+            },
+            "expected": 430
+          }
+        }
+      },
+      "oracle": "import json\nimport sys\n\ndef solve(data):\n    excess = max(0, data[\"weight_grams\"] - data[\"included_grams\"])\n    step = data[\"step_grams\"]\n    steps = (excess + step - 1) // step\n    return data[\"base_cents\"] + steps * data[\"step_cents\"]\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n",
+      "known_wrong": "import json\nimport sys\n\ndef solve(data):\n    excess = max(0, data[\"weight_grams\"] - data[\"included_grams\"])\n    step = data[\"step_grams\"]\n    steps = excess // step\n    return data[\"base_cents\"] + steps * data[\"step_cents\"]\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n"
+    },
+    {
+      "task": {
+        "schema": "solo-dev-task/v1",
+        "split": "development-only",
+        "case_id": "paint-order-csv-rows",
+        "source_family": "csv-interchange",
+        "prompt": "Create main.py. Use only the Python standard library. Read one JSON object from stdin and write one JSON value to stdout.\n\nConvert paint order rows to JSON. The input field csv is headerless, comma-delimited CSV in the standard Excel dialect. Skip blank records (empty physical lines outside quoted fields). Each other record has exactly two fields: a label and a nonnegative integer count. Preserve all characters in each decoded label, including surrounding spaces and newlines inside quotes. Output an array of objects with keys label and count in input order.",
+        "entry": "main.py",
+        "baseline": {},
+        "cases": {
+          "public_like": {
+            "input": {
+              "csv": "Heron,2\nBee,0\n"
+            },
+            "expected": [
+              {
+                "label": "Heron",
+                "count": 2
+              },
+              {
+                "label": "Bee",
+                "count": 0
+              }
+            ]
+          },
+          "edge": {
+            "input": {
+              "csv": "\" Pale, blue \",4\n\n\"Line\nbreak\",7\n"
+            },
+            "expected": [
+              {
+                "label": " Pale, blue ",
+                "count": 4
+              },
+              {
+                "label": "Line\nbreak",
+                "count": 7
+              }
+            ]
+          }
+        }
+      },
+      "oracle": "import json\nimport sys\n\nimport csv\nimport io\n\n\ndef solve(data):\n    results = []\n    for row in csv.reader(io.StringIO(data[\"csv\"], newline=\"\")):\n        if row:\n            label, count = row\n            results.append({\"label\": label, \"count\": int(count)})\n    return results\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n",
+      "known_wrong": "import json\nimport sys\n\nimport csv\nimport io\n\n\ndef solve(data):\n    results = []\n    for row in csv.reader(io.StringIO(data[\"csv\"], newline=\"\")):\n        if row:\n            label, count = row\n            results.append({\"label\": label.strip(), \"count\": int(count)})\n    return results\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n"
+    },
+    {
+      "task": {
+        "schema": "solo-dev-task/v1",
+        "split": "development-only",
+        "case_id": "room-peak-bookings",
+        "source_family": "calendar-intervals",
+        "prompt": "Fix the existing main.py. Use only the Python standard library. Read one JSON object from stdin and write one JSON value to stdout.\n\nFind the peak number of simultaneous bookings. The input field bookings is an array of [start, end] pairs of integer time slots, with start < end. A booking occupies its start time and releases the room at its end time. Count duplicate bookings as separate bookings. Output the integer peak, or 0 if the array is empty.",
+        "entry": "main.py",
+        "baseline": {
+          "main.py": "import json\nimport sys\n\ndef solve(data):\n    return len(data[\"bookings\"])\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n"
+        },
+        "cases": {
+          "public_like": {
+            "input": {
+              "bookings": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  1,
+                  3
+                ],
+                [
+                  2,
+                  4
+                ],
+                [
+                  6,
+                  8
+                ]
+              ]
+            },
+            "expected": 3
+          },
+          "edge": {
+            "input": {
+              "bookings": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  1,
+                  5
+                ],
+                [
+                  5,
+                  8
+                ],
+                [
+                  5,
+                  9
+                ]
+              ]
+            },
+            "expected": 2
+          },
+          "empty": {
+            "input": {
+              "bookings": []
+            },
+            "expected": 0
+          }
+        }
+      },
+      "oracle": "import json\nimport sys\n\ndef solve(data):\n    events = []\n    for start, end in data[\"bookings\"]:\n        events.extend(((start, 1), (end, -1)))\n\n    occupied = peak = 0\n    for _, change in sorted(events):\n        occupied += change\n        peak = max(peak, occupied)\n    return peak\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n",
+      "known_wrong": "import json\nimport sys\n\ndef solve(data):\n    events = []\n    for start, end in data[\"bookings\"]:\n        events.extend(((start, 1), (end, -1)))\n\n    occupied = peak = 0\n    for _, change in sorted(events, key=lambda event: (event[0], -event[1])):\n        occupied += change\n        peak = max(peak, occupied)\n    return peak\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n"
+    },
+    {
+      "task": {
+        "schema": "solo-dev-task/v1",
+        "split": "development-only",
+        "case_id": "workshop-job-order",
+        "source_family": "dependency-graphs",
+        "prompt": "Create main.py. Use only the Python standard library. Read one JSON object from stdin and write one JSON value to stdout.\n\nSchedule workshop jobs. The input field jobs lists unique job names made of lowercase ASCII letters. Each [before, after] pair in prerequisites names two jobs from the list and requires before to be scheduled first. Pairs are unique. At each step, choose the alphabetically first job whose prerequisites have all been scheduled. Output the array of names in scheduling order. If a cycle makes it impossible to schedule all jobs, output JSON null.",
+        "entry": "main.py",
+        "baseline": {},
+        "cases": {
+          "public_like": {
+            "input": {
+              "jobs": [
+                "sift",
+                "mix",
+                "bake"
+              ],
+              "prerequisites": [
+                [
+                  "sift",
+                  "mix"
+                ],
+                [
+                  "mix",
+                  "bake"
+                ]
+              ]
+            },
+            "expected": [
+              "sift",
+              "mix",
+              "bake"
+            ]
+          },
+          "edge": {
+            "input": {
+              "jobs": [
+                "zest",
+                "base",
+                "assemble"
+              ],
+              "prerequisites": [
+                [
+                  "base",
+                  "assemble"
+                ]
+              ]
+            },
+            "expected": [
+              "base",
+              "assemble",
+              "zest"
+            ]
+          },
+          "cycle": {
+            "input": {
+              "jobs": [
+                "lay",
+                "fire",
+                "pack"
+              ],
+              "prerequisites": [
+                [
+                  "lay",
+                  "fire"
+                ],
+                [
+                  "fire",
+                  "lay"
+                ]
+              ]
+            },
+            "expected": null
+          }
+        }
+      },
+      "oracle": "import json\nimport sys\n\nimport heapq\n\n\ndef solve(data):\n    followers = {job: [] for job in data[\"jobs\"]}\n    remaining = dict.fromkeys(followers, 0)\n    for before, after in data[\"prerequisites\"]:\n        followers[before].append(after)\n        remaining[after] += 1\n\n    ready = sorted(job for job in remaining if remaining[job] == 0)\n    order = []\n    while ready:\n        job = heapq.heappop(ready)\n        order.append(job)\n        for after in followers[job]:\n            remaining[after] -= 1\n            if remaining[after] == 0:\n                heapq.heappush(ready, after)\n    return order if len(order) == len(remaining) else None\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n",
+      "known_wrong": "import json\nimport sys\n\nfrom collections import deque\n\n\ndef solve(data):\n    followers = {job: [] for job in data[\"jobs\"]}\n    remaining = dict.fromkeys(followers, 0)\n    for before, after in data[\"prerequisites\"]:\n        followers[before].append(after)\n        remaining[after] += 1\n\n    ready = deque(sorted(job for job in remaining if remaining[job] == 0))\n    order = []\n    while ready:\n        job = ready.popleft()\n        order.append(job)\n        for after in followers[job]:\n            remaining[after] -= 1\n            if remaining[after] == 0:\n                ready.append(after)\n    return order if len(order) == len(remaining) else None\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n"
+    },
+    {
+      "task": {
+        "schema": "solo-dev-task/v1",
+        "split": "development-only",
+        "case_id": "tile-grid-quarter-turn",
+        "source_family": "matrix-transforms",
+        "prompt": "Fix the existing main.py. Use only the Python standard library. Read one JSON object from stdin and write one JSON value to stdout.\n\nRotate a rectangular grid 90 degrees clockwise. The input field grid is an array of at least one row. Each row is an array of integers, and all rows have the same positive length. Row order runs top to bottom and column order runs left to right. Output the rotated grid as an array of rows.",
+        "entry": "main.py",
+        "baseline": {
+          "main.py": "import json\nimport sys\n\ndef solve(data):\n    return data[\"grid\"]\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n"
+        },
+        "cases": {
+          "public_like": {
+            "input": {
+              "grid": [
+                [
+                  1,
+                  2
+                ],
+                [
+                  3,
+                  4
+                ]
+              ]
+            },
+            "expected": [
+              [
+                3,
+                1
+              ],
+              [
+                4,
+                2
+              ]
+            ]
+          },
+          "edge": {
+            "input": {
+              "grid": [
+                [
+                  1,
+                  2,
+                  3
+                ],
+                [
+                  4,
+                  5,
+                  6
+                ]
+              ]
+            },
+            "expected": [
+              [
+                4,
+                1
+              ],
+              [
+                5,
+                2
+              ],
+              [
+                6,
+                3
+              ]
+            ]
+          }
+        }
+      },
+      "oracle": "import json\nimport sys\n\ndef solve(data):\n    grid = data[\"grid\"]\n    return [list(column) for column in zip(*reversed(grid))]\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n",
+      "known_wrong": "import json\nimport sys\n\ndef solve(data):\n    grid = [row[:len(data[\"grid\"])] for row in data[\"grid\"]]\n    return [list(column) for column in zip(*reversed(grid))]\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n"
+    },
+    {
+      "task": {
+        "schema": "solo-dev-task/v1",
+        "split": "development-only",
+        "case_id": "caption-undo-log",
+        "source_family": "editor-command-history",
+        "prompt": "Create main.py. Use only the Python standard library. Read one JSON object from stdin and write one JSON value to stdout.\n\nReplay edits to an initially empty caption. The input field commands is an array of commands. An [\"append\", text] command appends the entire string as one edit, even if the string is empty. An [\"undo\"] command removes the latest append that is still in effect. Undo does nothing when there is no such append. Output the final caption as a JSON string.",
+        "entry": "main.py",
+        "baseline": {},
+        "cases": {
+          "public_like": {
+            "input": {
+              "commands": [
+                [
+                  "append",
+                  "blue"
+                ],
+                [
+                  "append",
+                  "!"
+                ],
+                [
+                  "undo"
+                ]
+              ]
+            },
+            "expected": "blue"
+          },
+          "edge": {
+            "input": {
+              "commands": [
+                [
+                  "undo"
+                ],
+                [
+                  "append",
+                  "sun"
+                ],
+                [
+                  "append",
+                  ""
+                ],
+                [
+                  "undo"
+                ],
+                [
+                  "append",
+                  "set"
+                ],
+                [
+                  "undo"
+                ]
+              ]
+            },
+            "expected": "sun"
+          }
+        }
+      },
+      "oracle": "import json\nimport sys\n\ndef solve(data):\n    edits = []\n    for command in data[\"commands\"]:\n        if command[0] == \"append\":\n            edits.append(command[1])\n        elif edits:\n            edits.pop()\n    return \"\".join(edits)\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n",
+      "known_wrong": "import json\nimport sys\n\ndef solve(data):\n    edits = []\n    for command in data[\"commands\"]:\n        if command[0] == \"append\":\n            edits.extend(command[1])\n        elif edits:\n            edits.pop()\n    return \"\".join(edits)\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n"
+    },
+    {
+      "task": {
+        "schema": "solo-dev-task/v1",
+        "split": "development-only",
+        "case_id": "invoice-cent-apportionment",
+        "source_family": "proportional-allocation",
+        "prompt": "Fix the existing main.py. Use only the Python standard library. Read one JSON object from stdin and write one JSON value to stdout.\n\nAllocate total_cents, a nonnegative integer, proportionally among invoice lines. The input field lines is a nonempty array of objects with unique string id values and positive integer weight values. First assign each line the floor of total_cents times its weight divided by the sum of weights. Give the leftover cents one per line in descending order of fractional remainder. Break remainder ties by the original order of the lines. Output an object mapping each line id to its assigned integer cents.",
+        "entry": "main.py",
+        "baseline": {
+          "main.py": "import json\nimport sys\n\ndef solve(data):\n    lines = data[\"lines\"]\n    weight_sum = sum(line[\"weight\"] for line in lines)\n    return {line[\"id\"]: data[\"total_cents\"] * line[\"weight\"] // weight_sum\n            for line in lines}\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n"
+        },
+        "cases": {
+          "public_like": {
+            "input": {
+              "total_cents": 11,
+              "lines": [
+                {
+                  "id": "map",
+                  "weight": 1
+                },
+                {
+                  "id": "ink",
+                  "weight": 2
+                },
+                {
+                  "id": "pen",
+                  "weight": 3
+                }
+              ]
+            },
+            "expected": {
+              "map": 2,
+              "ink": 4,
+              "pen": 5
+            }
+          },
+          "edge": {
+            "input": {
+              "total_cents": 2,
+              "lines": [
+                {
+                  "id": "zinc",
+                  "weight": 1
+                },
+                {
+                  "id": "apple",
+                  "weight": 1
+                },
+                {
+                  "id": "mint",
+                  "weight": 1
+                }
+              ]
+            },
+            "expected": {
+              "zinc": 1,
+              "apple": 1,
+              "mint": 0
+            }
+          }
+        }
+      },
+      "oracle": "import json\nimport sys\n\ndef solve(data):\n    lines = data[\"lines\"]\n    weight_sum = sum(line[\"weight\"] for line in lines)\n    shares = [divmod(data[\"total_cents\"] * line[\"weight\"], weight_sum)\n              for line in lines]\n    allocation = [whole for whole, _ in shares]\n    leftover = data[\"total_cents\"] - sum(allocation)\n    ranked = sorted(range(len(lines)), key=lambda index: -shares[index][1])\n    for index in ranked[:leftover]:\n        allocation[index] += 1\n    return {line[\"id\"]: cents for line, cents in zip(lines, allocation)}\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n",
+      "known_wrong": "import json\nimport sys\n\ndef solve(data):\n    lines = data[\"lines\"]\n    weight_sum = sum(line[\"weight\"] for line in lines)\n    shares = [divmod(data[\"total_cents\"] * line[\"weight\"], weight_sum)\n              for line in lines]\n    allocation = [whole for whole, _ in shares]\n    leftover = data[\"total_cents\"] - sum(allocation)\n    ranked = sorted(range(len(lines)),\n                    key=lambda index: (-shares[index][1], lines[index][\"id\"]))\n    for index in ranked[:leftover]:\n        allocation[index] += 1\n    return {line[\"id\"]: cents for line, cents in zip(lines, allocation)}\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n"
+    },
+    {
+      "task": {
+        "schema": "solo-dev-task/v1",
+        "split": "development-only",
+        "case_id": "catalog-label-equivalence",
+        "source_family": "unicode-matching",
+        "prompt": "Create main.py. Use only the Python standard library. Read one JSON object from stdin and write one JSON value to stdout.\n\nFind catalog entries whose normalized label exactly equals the normalized query. Input has a query string and an entries array. Each entry is an object with a unique string id and a string label. For both query and label, apply Unicode NFKC normalization, then Unicode casefolding, then collapse each run of whitespace to one ASCII space and remove leading and trailing whitespace. Output the matching ids in input order.",
+        "entry": "main.py",
+        "baseline": {},
+        "cases": {
+          "public_like": {
+            "input": {
+              "query": " clay Red ",
+              "entries": [
+                {
+                  "id": "m2",
+                  "label": "  Clay   red "
+                },
+                {
+                  "id": "m1",
+                  "label": "glaze"
+                },
+                {
+                  "id": "m3",
+                  "label": "CLAY RED"
+                }
+              ]
+            },
+            "expected": [
+              "m2",
+              "m3"
+            ]
+          },
+          "edge": {
+            "input": {
+              "query": " STRASSE mix ",
+              "entries": [
+                {
+                  "id": "v2",
+                  "label": "Stra\u00dfe\u3000Mix"
+                },
+                {
+                  "id": "v1",
+                  "label": "STRASSE    MIX"
+                },
+                {
+                  "id": "v3",
+                  "label": "Stra\u00dfe mixer"
+                }
+              ]
+            },
+            "expected": [
+              "v2",
+              "v1"
+            ]
+          }
+        }
+      },
+      "oracle": "import json\nimport sys\n\nimport unicodedata\n\n\ndef normalize(value):\n    folded = unicodedata.normalize(\"NFKC\", value).casefold()\n    return \" \".join(folded.split())\n\n\ndef solve(data):\n    query = normalize(data[\"query\"])\n    return [entry[\"id\"] for entry in data[\"entries\"]\n            if normalize(entry[\"label\"]) == query]\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n",
+      "known_wrong": "import json\nimport sys\n\nimport unicodedata\n\n\ndef normalize(value):\n    folded = unicodedata.normalize(\"NFKC\", value).lower()\n    return \" \".join(folded.split())\n\n\ndef solve(data):\n    query = normalize(data[\"query\"])\n    return [entry[\"id\"] for entry in data[\"entries\"]\n            if normalize(entry[\"label\"]) == query]\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n"
+    },
+    {
+      "task": {
+        "schema": "solo-dev-task/v1",
+        "split": "development-only",
+        "case_id": "museum-open-weekdays",
+        "source_family": "date-calendars",
+        "prompt": "Fix the existing main.py. Use only the Python standard library. Read one JSON object from stdin and write one JSON value to stdout.\n\nCount museum opening days in a date range. Input fields start and end are valid YYYY-MM-DD dates, with start on or before end. Include both endpoints. The museum opens Monday through Friday except on dates listed in closures, an array of dates in the same format. Repeated closure dates have the same effect as a single closure. Output the integer count.",
+        "entry": "main.py",
+        "baseline": {
+          "main.py": "import json\nimport sys\n\nfrom datetime import date\n\n\ndef solve(data):\n    start = date.fromisoformat(data[\"start\"])\n    end = date.fromisoformat(data[\"end\"])\n    return (end - start).days + 1\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n"
+        },
+        "cases": {
+          "public_like": {
+            "input": {
+              "start": "2026-05-04",
+              "end": "2026-05-10",
+              "closures": [
+                "2026-05-06",
+                "2026-05-09",
+                "2026-05-06"
+              ]
+            },
+            "expected": 4
+          },
+          "edge": {
+            "input": {
+              "start": "2026-05-10",
+              "end": "2026-05-12",
+              "closures": [
+                "2026-05-11"
+              ]
+            },
+            "expected": 1
+          }
+        }
+      },
+      "oracle": "import json\nimport sys\n\nfrom datetime import date, timedelta\n\n\ndef solve(data):\n    start = date.fromisoformat(data[\"start\"])\n    end = date.fromisoformat(data[\"end\"])\n    closures = set(map(date.fromisoformat, data[\"closures\"]))\n    count = 0\n    for offset in range((end - start).days + 1):\n        day = start + timedelta(days=offset)\n        if day.weekday() < 5 and day not in closures:\n            count += 1\n    return count\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n",
+      "known_wrong": "import json\nimport sys\n\nfrom datetime import date, timedelta\n\n\ndef solve(data):\n    start = date.fromisoformat(data[\"start\"])\n    end = date.fromisoformat(data[\"end\"])\n    closures = set(map(date.fromisoformat, data[\"closures\"]))\n    count = 0\n    for offset in range((end - start).days):\n        day = start + timedelta(days=offset)\n        if day.weekday() < 5 and day not in closures:\n            count += 1\n    return count\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n"
+    },
+    {
+      "task": {
+        "schema": "solo-dev-task/v1",
+        "split": "development-only",
+        "case_id": "kit-component-totals",
+        "source_family": "nested-bills-of-materials",
+        "prompt": "Create main.py. Use only the Python standard library. Read one JSON object from stdin and write one JSON value to stdout.\n\nExpand a kit into counts of its individual parts. The input field items is an array of items. Each item has a positive integer qty and either a part string or an items array for a sub-kit. The contents listed in a sub-kit's items array are for one copy of that sub-kit. Multiply quantities across every containing sub-kit and add contributions for repeated part names. Arrays may be empty. Nesting is at most 30 levels. Output an object mapping part names to integer counts.",
+        "entry": "main.py",
+        "baseline": {},
+        "cases": {
+          "public_like": {
+            "input": {
+              "items": [
+                {
+                  "part": "bolt",
+                  "qty": 2
+                },
+                {
+                  "qty": 1,
+                  "items": [
+                    {
+                      "part": "bolt",
+                      "qty": 3
+                    },
+                    {
+                      "part": "clip",
+                      "qty": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "expected": {
+              "bolt": 5,
+              "clip": 1
+            }
+          },
+          "edge": {
+            "input": {
+              "items": [
+                {
+                  "part": "bolt",
+                  "qty": 1
+                },
+                {
+                  "qty": 2,
+                  "items": [
+                    {
+                      "part": "clip",
+                      "qty": 3
+                    },
+                    {
+                      "qty": 3,
+                      "items": [
+                        {
+                          "part": "bolt",
+                          "qty": 4
+                        },
+                        {
+                          "part": "tape",
+                          "qty": 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "expected": {
+              "bolt": 25,
+              "clip": 6,
+              "tape": 6
+            }
+          }
+        }
+      },
+      "oracle": "import json\nimport sys\n\nfrom collections import Counter\n\n\ndef solve(data):\n    totals = Counter()\n\n    def add_items(items, multiplier):\n        for item in items:\n            count = multiplier * item[\"qty\"]\n            if \"part\" in item:\n                totals[item[\"part\"]] += count\n            else:\n                add_items(item[\"items\"], count)\n\n    add_items(data[\"items\"], 1)\n    return dict(totals)\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n",
+      "known_wrong": "import json\nimport sys\n\nfrom collections import Counter\n\n\ndef solve(data):\n    totals = Counter()\n\n    def add_items(items, multiplier):\n        for item in items:\n            count = multiplier * item[\"qty\"]\n            if \"part\" in item:\n                totals[item[\"part\"]] += count\n            else:\n                add_items(item[\"items\"], multiplier)\n\n    add_items(data[\"items\"], 1)\n    return dict(totals)\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n"
+    },
+    {
+      "task": {
+        "schema": "solo-dev-task/v1",
+        "split": "development-only",
+        "case_id": "display-greedy-line-wrap",
+        "source_family": "text-layout",
+        "prompt": "Create main.py. Use only the Python standard library. Read one JSON object from stdin and write one JSON value to stdout.\n\nWrap display text into lines. The input field width is a positive integer. The input field words is an array of nonempty printable ASCII strings without spaces, each at most width characters long. Keep the original order and join words on each line with one space. Put the next word on the current line whenever it would fit, including when it would make the line exactly width characters long. Otherwise start a new line. Output an array of lines with no leading or trailing spaces. An empty words array yields an empty array.",
+        "entry": "main.py",
+        "baseline": {},
+        "cases": {
+          "public_like": {
+            "input": {
+              "width": 10,
+              "words": [
+                "tiny",
+                "red",
+                "kite"
+              ]
+            },
+            "expected": [
+              "tiny red",
+              "kite"
+            ]
+          },
+          "edge": {
+            "input": {
+              "width": 8,
+              "words": [
+                "red",
+                "kite",
+                "up"
+              ]
+            },
+            "expected": [
+              "red kite",
+              "up"
+            ]
+          }
+        }
+      },
+      "oracle": "import json\nimport sys\n\ndef solve(data):\n    lines = []\n    for word in data[\"words\"]:\n        if lines and len(lines[-1]) + 1 + len(word) <= data[\"width\"]:\n            lines[-1] += \" \" + word\n        else:\n            lines.append(word)\n    return lines\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n",
+      "known_wrong": "import json\nimport sys\n\ndef solve(data):\n    lines = []\n    for word in data[\"words\"]:\n        if lines and len(lines[-1]) + 1 + len(word) < data[\"width\"]:\n            lines[-1] += \" \" + word\n        else:\n            lines.append(word)\n    return lines\n\nif __name__ == \"__main__\":\n    print(json.dumps(solve(json.load(sys.stdin))))\n"
+    }
+  ]
+}

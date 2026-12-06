@@ -1,0 +1,4 @@
+# These new assets are pinned by raw bytes across checkouts.
+/dev_expansion/lab_duration_checkpoints.json text eol=lf
+/dev_expansion/solo_pilot_tasks.json text eol=lf
+/solo_campaign_registry.json text eol=lf

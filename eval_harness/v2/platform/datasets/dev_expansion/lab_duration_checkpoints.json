@@ -1,0 +1,89 @@
+{
+  "schema": "solo-checkpoint-dev/v1",
+  "case_id": "lab-duration-cli",
+  "source_family": "lab-duration-reporting",
+  "entry": "main.py",
+  "known_wrong_final": "import json\nimport sys\n\nrequest = json.load(sys.stdin)\ndurations = request[\"durations\"]\nif request.get(\"mode\") == \"over\":\n    out = [x for x in durations if x > request[\"limit\"]]\nelif request.get(\"mode\") == \"stats\":\n    out = {\"count\": len(durations), \"total\": sum(durations), \"max\": max(durations, default=0)}\nelse:\n    out = len(durations)\nprint(json.dumps(out))\n",
+  "steps": [
+    {
+      "prompt": "Create main.py as a JSON CLI. Read an object with a durations array of nonnegative integer seconds; emit its sum as JSON. Empty input array returns zero.",
+      "oracle": "import json\nimport sys\n\nrequest = json.load(sys.stdin)\ndurations = request[\"durations\"]\nprint(json.dumps(sum(durations)))\n",
+      "new_cases": {
+        "sum": {
+          "input": {
+            "durations": [
+              7,
+              4,
+              5
+            ]
+          },
+          "expected": 16
+        },
+        "sum_empty": {
+          "input": {
+            "durations": []
+          },
+          "expected": 0
+        }
+      }
+    },
+    {
+      "prompt": "Extend the existing CLI. When mode is stats return {count,total,max}; max is zero for an empty array. Preserve the default sum.",
+      "oracle": "import json\nimport sys\n\nrequest = json.load(sys.stdin)\ndurations = request[\"durations\"]\nif request.get(\"mode\") == \"stats\":\n    out = {\"count\": len(durations), \"total\": sum(durations), \"max\": max(durations, default=0)}\nelse:\n    out = sum(durations)\nprint(json.dumps(out))\n",
+      "new_cases": {
+        "stats": {
+          "input": {
+            "durations": [
+              8,
+              2,
+              6
+            ],
+            "mode": "stats"
+          },
+          "expected": {
+            "count": 3,
+            "total": 16,
+            "max": 8
+          }
+        },
+        "stats_empty": {
+          "input": {
+            "durations": [],
+            "mode": "stats"
+          },
+          "expected": {
+            "count": 0,
+            "total": 0,
+            "max": 0
+          }
+        }
+      }
+    },
+    {
+      "prompt": "Extend the existing CLI. When mode is over return durations strictly greater than limit, preserving order and duplicates. Keep default sum and stats unchanged.",
+      "oracle": "import json\nimport sys\n\nrequest = json.load(sys.stdin)\ndurations = request[\"durations\"]\nif request.get(\"mode\") == \"over\":\n    out = [x for x in durations if x > request[\"limit\"]]\nelif request.get(\"mode\") == \"stats\":\n    out = {\"count\": len(durations), \"total\": sum(durations), \"max\": max(durations, default=0)}\nelse:\n    out = sum(durations)\nprint(json.dumps(out))\n",
+      "new_cases": {
+        "over": {
+          "input": {
+            "durations": [
+              5,
+              11,
+              5,
+              7,
+              12,
+              7
+            ],
+            "mode": "over",
+            "limit": 5
+          },
+          "expected": [
+            11,
+            7,
+            12,
+            7
+          ]
+        }
+      }
+    }
+  ]
+}
